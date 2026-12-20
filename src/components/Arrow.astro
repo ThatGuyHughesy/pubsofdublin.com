@@ -1,0 +1,21 @@
+---
+/** A small hand-drawn arrow in the current colour, sized to the text around it. */
+interface Props {
+  dir?: 'right' | 'left' | 'up';
+  class?: string;
+}
+const { dir = 'right', class: cls } = Astro.props;
+const rot = { right: 0, left: 180, up: -90 }[dir];
+---
+
+<svg class:list={['arrow', cls]} width="1.05em" height="0.6em" viewBox="0 0 28 16" aria-hidden="true" style={`transform:rotate(${rot}deg)`}>
+  <path d="M1.5 8.6C8 7.6 15.5 8.4 25.5 7.9M19.2 2.4c2.3 2 4.4 3.8 6.6 5.6-2.5 1.7-4.6 3.6-6.4 5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+
+<style>
+  .arrow {
+    display: inline-block;
+    vertical-align: -0.02em;
+    overflow: visible;
+  }
+</style>

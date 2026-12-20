@@ -1,0 +1,128 @@
+/* Markers and popups. Not scoped: MapLibre builds these. */
+.pub-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 52% 48% 50% 46% / 48% 52% 46% 54%;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1.6px var(--ink),
+    2px 3px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  font: 400 15px/1 var(--font-hand);
+  cursor: pointer;
+  transition:
+    transform 150ms,
+    opacity 200ms,
+    background-color 150ms,
+    color 150ms;
+}
+.pub-marker .num {
+  margin-top: -2px;
+}
+.pub-marker:hover,
+.pub-marker.is-active {
+  transform: scale(1.15) rotate(-4deg);
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 2;
+}
+.pub-marker .tick {
+  display: none;
+  position: absolute;
+  top: -9px;
+  right: -11px;
+  color: var(--accent);
+}
+.pub-marker.is-visited .tick {
+  display: block;
+}
+.pub-marker.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.maplibregl-popup-content {
+  padding: 0 !important;
+  border-radius: 2px !important;
+  background: var(--paper) !important;
+  background-image: var(--grain) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--pencil) 50%, transparent),
+    3px 4px 0 color-mix(in srgb, var(--pencil) 16%, transparent),
+    0 14px 34px rgb(0 0 0 / 0.16) !important;
+}
+.maplibregl-popup-tip {
+  display: none;
+}
+.maplibregl-popup-close-button {
+  color: var(--pencil);
+  font: 400 22px/1 var(--font-hand);
+  right: 6px;
+  top: 2px;
+  background: none !important;
+}
+.pub-popup {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  width: 270px;
+  padding: 14px 16px 12px 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pp-art {
+  flex: none;
+  width: 92px;
+}
+.pp-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+.pp-rank {
+  font: 400 16px/1 var(--font-hand);
+  color: var(--pencil);
+}
+.pp-name {
+  margin-top: 2px;
+  font: 400 23px/1.05 var(--font-display);
+}
+.pp-area {
+  margin-top: 3px;
+  font: italic 400 15px/1.25 var(--font-text);
+  color: var(--pencil);
+}
+.pp-go {
+  margin-top: 8px;
+  font: 400 17px/1 var(--font-hand);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pp-go svg {
+  display: inline-block;
+  vertical-align: -0.02em;
+}
+.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--paper) 80%, transparent) !important;
+  color: var(--pencil);
+  font: 13px/1.4 var(--font-text);
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--pencil) !important;
+}
+.maplibregl-ctrl-group {
+  background: var(--paper) !important;
+  border-radius: 3px !important;
+  box-shadow: 0 0 0 1.3px color-mix(in srgb, var(--pencil) 70%, transparent) !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: color-mix(in srgb, var(--pencil) 40%, transparent) !important;
+}
+html.night .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}

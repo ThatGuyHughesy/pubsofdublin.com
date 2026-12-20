@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Terrace from '../components/Terrace.astro';
+import PickNote from '../components/PickNote.astro';
+import { pubs, clientIndex } from '../lib/ranking';
+---
+
+<Layout>
+  <script type="application/json" id="pub-index" set:html={JSON.stringify(clientIndex())} />
+
+  <h1 class="sr-only">Pubs of Dublin: fifty pubs, one long street</h1>
+
+  <Terrace pubs={pubs} />
+  <PickNote />
+</Layout>
+
+<script>
+  import { initPick, readIndex } from '../scripts/pick';
+  import { gotoPub } from '../scripts/terrace';
+  const all = readIndex().map((p) => p.s);
+  initPick(
+    () => all,
+    (slug) => gotoPub(slug, { spot: true }),
+  );
+</script>

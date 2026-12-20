@@ -1,0 +1,287 @@
+---
+import Layout from '../layouts/Layout.astro';
+import FilterBar from '../components/FilterBar.astro';
+import PickNote from '../components/PickNote.astro';
+import Arrow from '../components/Arrow.astro';
+import { pubs, clientIndex } from '../lib/ranking';
+import { AREAS } from '../data/schema';
+---
+
+<Layout title="Map" description="All fifty Dublin pubs on one map." bare>
+  <script type="application/json" id="pub-index" set:html={JSON.stringify(clientIndex())} />
+
+  <div class="map-page">
+    <aside class="panel" data-panel>
+      <button type="button" class="handle" data-handle aria-expanded="true" aria-controls="map-list">
+        <span class="grip" aria-hidden="true"></span>
+        <span class="sr-only">Show or hide the list</span>
+      </button>
+      <div class="head">
+        <h1>The map</h1>
+        <button type="button" class="pick hand scribble" data-pick>Pick one <Arrow /></button>
+      </div>
+      <div class="filters">
+        <FilterBar compact />
+      </div>
+      <ol class="list" id="map-list" data-list-body>
+        {
+          pubs.map((p) => (
+            <li data-row data-pub={p.slug}>
+              <button type="button" data-fly={p.slug}>
+                <span class="no hand">{p.rank}</span>
+                <span class="nm">
+                  <span class="name display">{p.name}</span>
+                  <span class="area">{AREAS[p.area].label}</span>
+                </span>
+                <svg class="tick" width="16" height="14" viewBox="0 0 20 18" aria-label="been here">
+                  <path d="M2 9.6l4.6 5.2C9.4 9.3 13 5 18.2 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </aside>
+    <div class="map" data-map role="region" aria-label="Map of the pubs"></div>
+  </div>
+  <PickNote />
+</Layout>
+
+<script>
+  import '../styles/map.css';
+  import { createMap, markerEl, popupHtml, maplibregl } from '../scripts/map';
+  import { initFilters, readIndex, readState, matches, isFiltered, type ClientPub } from '../scripts/filters';
+  import { initPick } from '../scripts/pick';
+  import { AREAS } from '../data/meta';
+
+  const { showing } = initFilters();
+  const pubs = readIndex<ClientPub>();
+  const el = document.querySelector<HTMLElement>('[data-map]')!;
+  const panel = document.querySelector<HTMLElement>('[data-panel]')!;
+  const handle = document.querySelector<HTMLButtonElement>('[data-handle]')!;
+  const phone = () => matchMedia('(max-width: 767px)').matches;
+
+  // On a phone, start with the sheet tucked away so the map gets the screen.
+  const setOpen = (open: boolean) => {
+    panel.classList.toggle('collapsed', !open);
+    handle.setAttribute('aria-expanded', String(open));
+  };
+  if (phone()) setOpen(false);
+  handle.addEventListener('click', () => setOpen(panel.classList.contains('collapsed')));
+
+  // come back to the same view after visiting a pub
+  let saved: { c: [number, number]; z: number } | null = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem('pod:map-view') ?? 'null');
+  } catch {}
+  const map = await createMap(el, saved ? { center: saved.c, zoom: saved.z } : { center: [-6.2635, 53.3432], zoom: 13.6 });
+  window.addEventListener('pagehide', () => {
+    try {
+      const c = map.getCenter();
+      sessionStorage.setItem('pod:map-view', JSON.stringify({ c: [c.lng, c.lat], z: map.getZoom() }));
+    } catch {}
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right');
+
+  const markers = new Map<string, maplibregl.Marker>();
+  for (const p of pubs) {
+    const popup = new maplibregl.Popup({ offset: 24, maxWidth: '300px', closeButton: true }).setHTML(popupHtml(p, AREAS[p.a as keyof typeof AREAS].label));
+    const m = new maplibregl.Marker({ element: markerEl(p), anchor: 'center' }).setLngLat([p.ln, p.la]).setPopup(popup).addTo(map);
+    popup.on('open', () => m.getElement().classList.add('is-active'));
+    popup.on('close', () => m.getElement().classList.remove('is-active'));
+    markers.set(p.s, m);
+  }
+
+  const fly = (slug: string) => {
+    const m = markers.get(slug);
+    if (!m) return;
+    markers.forEach((o) => o.getPopup()?.isOpen() && o.togglePopup());
+    if (phone()) setOpen(false);
+    map.flyTo({ center: m.getLngLat(), zoom: Math.max(map.getZoom(), 15.5), essential: true, offset: [0, 80] });
+    m.togglePopup();
+  };
+
+  document.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fly]');
+    if (b) fly(b.dataset.fly!);
+  });
+  initPick(showing, fly);
+
+  const applyFilter = (match: Set<string> | null, fit: boolean) => {
+    const shown: maplibregl.LngLat[] = [];
+    for (const [slug, m] of markers) {
+      const on = !match || match.has(slug);
+      m.getElement().classList.toggle('is-hidden', !on);
+      if (on) shown.push(m.getLngLat());
+    }
+    if (fit && match && shown.length) {
+      const b = new maplibregl.LngLatBounds(shown[0], shown[0]);
+      shown.forEach((ll) => b.extend(ll));
+      map.fitBounds(b, { padding: 70, maxZoom: 15.5, duration: 800 });
+    }
+  };
+  window.addEventListener('pod:filter', (e) => applyFilter((e as CustomEvent<{ match: Set<string> | null }>).detail.match, true));
+  // initial state from the URL
+  const st = readState();
+  if (isFiltered(st)) applyFilter(matches(pubs, st), !saved);
+</script>
+
+<style>
+  :global(main:has(.map-page)) {
+    display: flex;
+    min-height: 0;
+  }
+  :global(body:has(.map-page)) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .map-page {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    min-height: 0;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--paper);
+    background-image: var(--grain);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4px 22px 6px 28px;
+  }
+  h1 {
+    font-size: 34px;
+    font-style: italic;
+    line-height: 1;
+  }
+  .pick {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .filters {
+    padding: 0 22px 10px 28px;
+  }
+  .handle {
+    display: none;
+  }
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px 12px 24px 16px;
+    list-style: none;
+    border-top: 1.2px solid color-mix(in srgb, var(--pencil) 40%, transparent);
+  }
+  .list li[hidden] {
+    display: none;
+  }
+  .list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 6px 8px;
+    text-align: left;
+    color: var(--ink);
+  }
+  .list button:hover .name {
+    color: var(--accent);
+  }
+  .no {
+    flex: none;
+    width: 30px;
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1;
+    text-align: right;
+    color: var(--pencil);
+  }
+  .nm {
+    min-width: 0;
+    flex: 1;
+  }
+  .name {
+    display: block;
+    overflow: hidden;
+    font-size: 19px;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .area {
+    display: block;
+    font-size: 15px;
+    font-style: italic;
+    color: var(--pencil);
+  }
+  .tick {
+    display: none;
+    flex: none;
+    color: var(--accent);
+  }
+  li:global(.is-visited) .tick {
+    display: block;
+  }
+  .map {
+    position: relative;
+    min-height: 0;
+    background: var(--paper-2);
+    box-shadow: inset 1.3px 0 0 color-mix(in srgb, var(--pencil) 50%, transparent);
+  }
+  @media (max-width: 767px) {
+    .map-page {
+      display: block;
+      margin-top: 6px;
+    }
+    .map {
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 1.3px 0 color-mix(in srgb, var(--pencil) 50%, transparent);
+    }
+    .panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      max-height: 68%;
+      box-shadow:
+        0 -1.3px 0 color-mix(in srgb, var(--pencil) 50%, transparent),
+        0 -14px 34px rgb(0 0 0 / 0.14);
+      transition: transform 300ms cubic-bezier(0.2, 0.7, 0.1, 1);
+    }
+    .panel:global(.collapsed) {
+      transform: translateY(calc(100% - 74px));
+    }
+    .handle {
+      display: grid;
+      place-items: center;
+      height: 22px;
+      width: 100%;
+    }
+    .grip {
+      width: 44px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--pencil);
+      opacity: 0.6;
+    }
+    .head {
+      padding: 0 18px 8px;
+    }
+    .filters {
+      padding: 0 18px 10px;
+    }
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+/** Contact sheet of every plate, day and night side by side. */
+import { pubs } from '../../lib/ranking';
+import { plateInfo } from '../../lib/plates';
+---
+
+  <div class="sheet">
+    <h1>Plates <span class="hand">({pubs.length}, day and night)</span></h1>
+    <div class="grid">
+      {
+        pubs.map((p) => {
+          const info = plateInfo(p);
+          return (
+            <figure>
+              <div class="pair">
+                <img src={info.src.day.m} width={info.W} height={info.H} alt={info.alt} loading="lazy" />
+                <img src={info.src.night.m} width={info.W} height={info.H} alt="" loading="lazy" class="night" />
+              </div>
+              <figcaption class="hand">
+                {p.rank}. {p.name}
+              </figcaption>
+            </figure>
+          );
+        })
+      }
+    </div>
+  </div>
+
+<style>
+  .sheet {
+    max-width: 1700px;
+    margin: 0 auto;
+    padding: 24px 28px;
+  }
+  h1 {
+    font-size: 40px;
+    font-style: italic;
+  }
+  h1 span {
+    font-size: 24px;
+    color: var(--pencil);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 28px 20px;
+    margin-top: 20px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+    gap: 6px;
+    height: 260px;
+  }
+  .pair img {
+    max-width: 100%;
+    max-height: 260px;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+  }
+  .night {
+    background: #1a1d30;
+  }
+  figcaption {
+    margin-top: 6px;
+    font-size: 21px;
+    text-align: center;
+  }
+</style>

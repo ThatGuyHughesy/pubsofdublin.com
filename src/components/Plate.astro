@@ -1,0 +1,53 @@
+---
+/**
+ * One façade plate: a day image and a night image, swapped by html.night. Both load lazily,
+ * so the hidden one is never fetched. The wrapper carries the plate's size in drawing units
+ * (--pw/--ph for the image, --bw/--bh for the building inside its margins) for layout.
+ */
+import { MODES, SIZE_KEYS, plateInfo } from '../lib/plates';
+import type { PubData } from '../data/schema';
+
+interface Props {
+  pub: Pick<PubData, 'slug' | 'name' | 'facade'>;
+  /** Roughly how many CSS pixels per drawing unit it is shown at, to pick an image size. */
+  scale?: number;
+  /** A `sizes` value in place of the one worked out from scale (for plates sized by the viewport). */
+  sizes?: string;
+  class?: string;
+  style?: string;
+  /** View-transition name for the wrapper. */
+  name?: string;
+  /** Fetch the day image early (the first plates in view). */
+  priority?: boolean;
+  decorative?: boolean;
+}
+const { pub, scale = 1, sizes: sizesProp, class: cls, style, name, priority = false, decorative = false } = Astro.props;
+const info = plateInfo(pub);
+const sizes = sizesProp ?? `${Math.round(info.W * scale)}px`;
+const srcset = (m: (typeof MODES)[number]) => SIZE_KEYS.map((k) => `${info.src[m][k]} ${info.widths[k]}w`).join(', ');
+---
+
+<span
+  class:list={['plate', cls]}
+  style={`--pw:${info.W};--ph:${info.H};--bw:${info.w};--bh:${info.h};${name ? `view-transition-name:${name};` : ''}${style ?? ''}`}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : info.alt}
+>
+  {
+    MODES.map((m) => (
+      <img
+        class={`plate-${m}`}
+        src={info.src[m].m}
+        srcset={srcset(m)}
+        sizes={sizes}
+        width={info.W}
+        height={info.H}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+        fetchpriority={priority && m === 'day' ? 'high' : undefined}
+      />
+    ))
+  }
+</span>

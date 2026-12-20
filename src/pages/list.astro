@@ -1,0 +1,225 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Plate from '../components/Plate.astro';
+import FilterBar from '../components/FilterBar.astro';
+import PickNote from '../components/PickNote.astro';
+import Arrow from '../components/Arrow.astro';
+import { pubs, clientIndex } from '../lib/ranking';
+import { AREAS } from '../data/schema';
+---
+
+<Layout title="The list" description="All fifty Dublin pubs in order. Filter by area or what you’re after, and tick off the ones you’ve been to.">
+  <script type="application/json" id="pub-index" set:html={JSON.stringify(clientIndex())} />
+
+  <div class="page">
+    <header class="top">
+      <h1 data-list-title aria-live="polite">All fifty, in order.</h1>
+      <button type="button" class="pick hand scribble" data-pick>Pick one for me <Arrow /></button>
+    </header>
+
+    <FilterBar />
+
+    <ol class="rows" data-list-body>
+      {
+        pubs.map((p) => (
+          <li class="row" data-row data-pub={p.slug}>
+            <span class="no hand" aria-hidden="true">
+              {p.rank}
+            </span>
+            <a href={`/pubs/${p.slug}/`} class="thumb" tabindex="-1" aria-hidden="true">
+              <Plate pub={p} scale={0.3} decorative />
+            </a>
+            <div class="text">
+              <a href={`/pubs/${p.slug}/`} class="name display">
+                <span class="sr-only">No. {p.rank}: </span>
+                {p.name}
+              </a>
+              <p class="meta">
+                <span class="area">{AREAS[p.area].label}</span>{' '}
+                {p.established && <span class="label est">est. {p.established}</span>}
+              </p>
+            </div>
+            <button type="button" class="tick-box" data-visit-toggle={p.slug} aria-pressed="false" title="Been here?">
+              <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M5.2 5.6c5.8-.6 11.8-.4 17.6-.2.3 5.6.4 11.4.1 17.1-5.8.4-11.6.4-17.5.2-.4-5.7-.5-11.4-.2-17.1Z" fill="none" stroke="currentColor" stroke-width="1.3" />
+                <path class="t" d="M8 14.6l4.4 5C15.6 13.4 19.4 8.4 25.6 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="sr-only">Been to {p.name}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="empty hand" data-empty hidden>Nothing matches that. <button type="button" class="scribble" data-clear>Clear the filters</button></p>
+  </div>
+  <PickNote />
+</Layout>
+
+<script>
+  import { initFilters, readState } from '../scripts/filters';
+  import { initPick } from '../scripts/pick';
+  import { listTitle } from '../scripts/title';
+
+  // the heading says what's showing: "Twelve on the Northside." "Three with a snug you haven't been to."
+  const title = document.querySelector<HTMLElement>('[data-list-title]')!;
+  window.addEventListener('pod:filter', (e) => {
+    const { match } = (e as CustomEvent<{ match: Set<string> | null }>).detail;
+    title.textContent = listTitle(readState(), match ? match.size : null);
+  });
+  const { showing } = initFilters();
+  initPick(showing, (slug) => {
+    const row = document.querySelector<HTMLElement>(`[data-row][data-pub="${slug}"]`);
+    if (!row) return;
+    row.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    row.classList.remove('picked');
+    void row.offsetWidth;
+    row.classList.add('picked');
+  });
+</script>
+
+<style>
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 26px 28px 0;
+  }
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+    font-style: italic;
+    line-height: 1.05;
+  }
+  .pick {
+    font-size: 21px;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .rows {
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 64px 104px 1fr auto;
+    align-items: end;
+    gap: 18px;
+    padding: 14px 0 12px;
+  }
+  .row[hidden] {
+    display: none;
+  }
+  .row::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 6px;
+    background: var(--pencil);
+    opacity: 0.4;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C80 2.6 160 3.9 240 3.1S420 2.4 600 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 6px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C80 2.6 160 3.9 240 3.1S420 2.4 600 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 6px no-repeat;
+  }
+  .row:global(.picked) {
+    animation: picked 1.8s ease;
+  }
+  @keyframes picked {
+    0%,
+    60% {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    100% {
+      background: transparent;
+    }
+  }
+  .no {
+    align-self: center;
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 0.8;
+    text-align: right;
+    color: var(--pencil);
+  }
+  .thumb {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 96px;
+  }
+  .thumb :global(.plate) {
+    height: 100%;
+    width: auto;
+    aspect-ratio: var(--pw) / var(--ph);
+    max-width: 104px;
+    object-fit: contain;
+  }
+  .thumb :global(.plate img) {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .text {
+    min-width: 0;
+    padding-bottom: 4px;
+  }
+  .name {
+    font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+    line-height: 1.1;
+  }
+  .name:hover {
+    color: var(--accent);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    margin-top: 3px;
+    font-size: 17px;
+    color: var(--pencil);
+  }
+  .area,
+  .est {
+    white-space: nowrap;
+  }
+  .row .tick-box {
+    align-self: center;
+  }
+  .empty {
+    padding: 48px 0;
+    text-align: center;
+    font-size: 19px;
+    color: var(--pencil);
+  }
+  .empty button {
+    color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    .page {
+      padding: 18px 18px 0;
+    }
+    .row {
+      grid-template-columns: 40px 64px 1fr auto;
+      gap: 12px;
+    }
+    .no {
+      font-size: 32px;
+    }
+    .thumb {
+      height: 72px;
+    }
+    .thumb :global(.plate) {
+      max-width: 64px;
+    }
+  }
+</style>

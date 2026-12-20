@@ -1,0 +1,428 @@
+---
+/**
+ * The street: every pub's plate side by side on one pencil ground line, in rank order,
+ * with a handwritten note under each one.
+ */
+import Plate from './Plate.astro';
+import Arrow from './Arrow.astro';
+import { AREAS } from '../data/schema';
+import { plateSize, PAD } from '../lib/plate/draw';
+import type { Pub } from '../lib/ranking';
+
+interface Props {
+  pubs: Pub[];
+}
+const { pubs } = Astro.props;
+const lots = pubs.map((p) => ({ p, ...plateSize(p.facade) }));
+const maxH = Math.max(...lots.map((l) => l.H - PAD.bottom));
+// three slightly different pencil arrows, so they don't look stamped
+// the scrubber is a ruler: one tick under the middle of each building, numbered every ten
+const total = lots.reduce((t, l) => t + l.w, 0);
+let run = 0;
+const marks = lots.map(({ p, w }) => {
+  const at = ((run + w / 2) / total) * 100;
+  run += w;
+  return { p, at: at.toFixed(3), major: p.rank === 1 || p.rank % 10 === 0 };
+});
+const ARROWS = ['M7 30C6.4 22 7.4 13 8.6 4M4.2 9.4 8.6 3.6l4.1 5.4', 'M8 30c.9-8.4.2-17-.6-26M3.4 8.8 7.3 3.4l4.5 5', 'M6.6 30C8 21.6 8.4 12.4 7.8 4.2M3.7 9.6l4-5.8 4.1 5.2'];
+---
+
+<section class="terrace" aria-labelledby="street-title" data-terrace style={`--maxh:${maxH};--padx:${PAD.x};--padb:${PAD.bottom}`}>
+  <h2 id="street-title" class="sr-only">The street: all {pubs.length} pubs in rank order</h2>
+  <svg class="sky" aria-hidden="true" viewBox="0 0 1000 300" preserveAspectRatio="none">
+    <defs>
+      <filter id="sky-wash" x="-5%" y="-30%" width="110%" height="160%">
+        <feTurbulence type="fractalNoise" baseFrequency=".008 .03" numOctaves="3" seed="7" result="n"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="46" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+        <feGaussianBlur stdDeviation="1.4"></feGaussianBlur>
+      </filter>
+    </defs>
+    <path d="M-20 92C150 62 300 118 470 84S760 60 1020 96V320H-20Z" style="fill:var(--wash)" filter="url(#sky-wash)"></path>
+  </svg>
+  <div class="spot" data-spot aria-hidden="true"></div>
+
+  <div class="scroller no-scrollbar" data-scroller tabindex="0" aria-label="The street. Use the arrow keys to walk from pub to pub.">
+    <ol class="street" data-street>
+      {
+        lots.map(({ p, w, W, H }, i) => (
+          <li class="lot" data-lot data-pub={p.slug} data-rank={p.rank} style={`--bw:${w};--pw:${W};--ph:${H}`}>
+            <div class="ground">
+              <a href={`/pubs/${p.slug}/`} class="building" data-building draggable="false" aria-label={`No. ${p.rank}: ${p.name}, ${AREAS[p.area].label}`}>
+                <Plate pub={p} sizes={`calc((100vh - 320px) * ${(W / maxH).toFixed(4)})`} name={`f-${p.slug}`} priority={i < 6} decorative />
+              </a>
+            </div>
+            <div class="note" aria-hidden="true">
+              <svg class="up" width="14" height="24" viewBox="0 0 16 32">
+                <path d={ARROWS[i % 3]} fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="no hand">
+                No. {p.rank}
+                <svg class="ticked" width="16" height="14" viewBox="0 0 20 18">
+                  <path d="M2 9.6l4.6 5.2C9.4 9.3 13 5 18.2 2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="name hand">{p.name}</span>
+              <span class="blurb">{p.blurb}</span>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <button type="button" class="step prev" data-step="-1" aria-label="Back along the street"><Arrow dir="left" /></button>
+  <button type="button" class="step next" data-step="1" aria-label="Further along the street"><Arrow /></button>
+</section>
+
+<div class="below">
+  <div class="scrub-wrap">
+    <div class="scrubber" data-scrubber role="slider" tabindex="0" aria-label="Where you are on the street" aria-valuemin="1" aria-valuemax={pubs.length} aria-valuenow="1">
+      <div class="ticks" aria-hidden="true">
+        {marks.map(({ p, at, major }) => <span class:list={{ major }} style={`left:${at}%`} title={`${p.rank}. ${p.name}`} />)}
+      </div>
+      <div class="window" data-window></div>
+    </div>
+    <div class="scale label" aria-hidden="true">
+      {marks.filter((m) => m.major).map(({ p, at }) => <span style={`left:${at}%`}>{p.rank}</span>)}
+    </div>
+  </div>
+  <button type="button" class="pick hand scribble" data-pick>Pick one for me <Arrow /></button>
+</div>
+
+<style>
+  .terrace {
+    /* height of the tallest plate; everything is drawn to scale from it */
+    --th: clamp(300px, calc(100svh - 320px), 640px);
+    --u: calc(var(--th) / var(--maxh));
+    --note: 140px;
+    position: relative;
+    margin-top: 20px;
+    height: calc(var(--th) + var(--note));
+    isolation: isolate;
+  }
+  .sky {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: calc(var(--th) * 0.12);
+    height: calc(var(--th) * 0.88);
+    z-index: -1;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .scroller {
+    position: absolute;
+    inset: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    cursor: grab;
+  }
+  .scroller.dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+  }
+  .scroller.dragging .building {
+    pointer-events: none;
+  }
+  .scroller:focus-visible {
+    outline-offset: -6px;
+  }
+  .street {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    width: max-content;
+    height: 100%;
+    margin: 0;
+    padding: 0 max(10vw, 64px);
+    list-style: none;
+  }
+  /* the pencil ground line runs the whole length of the street */
+  .street::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--th) - 2px);
+    height: 6px;
+    background: var(--pencil);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='6'%3E%3Cpath d='M0 2.6C90 3.4 170 2.2 260 3S430 3.6 520 2.6' fill='none' stroke='black' stroke-width='1.3'/%3E%3Cpath d='M0 4.6C130 5.2 300 4.2 520 4.9' fill='none' stroke='black' stroke-width='.6' opacity='.6'/%3E%3C/svg%3E") left top / 520px 6px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='6'%3E%3Cpath d='M0 2.6C90 3.4 170 2.2 260 3S430 3.6 520 2.6' fill='none' stroke='black' stroke-width='1.3'/%3E%3Cpath d='M0 4.6C130 5.2 300 4.2 520 4.9' fill='none' stroke='black' stroke-width='.6' opacity='.6'/%3E%3C/svg%3E") left top / 520px 6px repeat-x;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .lot {
+    position: relative;
+    flex: none;
+    width: calc(var(--bw) * var(--u));
+    scroll-snap-align: center;
+  }
+  .ground {
+    display: flex;
+    align-items: flex-end;
+    height: var(--th);
+  }
+  .building {
+    display: block;
+    width: 100%;
+    transition: transform 240ms cubic-bezier(0.2, 0.7, 0.1, 1);
+    transform-origin: 50% 100%;
+  }
+  .building :global(.plate) {
+    width: calc(var(--pw) * var(--u));
+    margin: 0 calc(var(--padx) * var(--u) * -1) calc(var(--padb) * var(--u) * -1);
+  }
+  .building:hover,
+  .building:focus-visible,
+  .lot.is-spot .building {
+    transform: translateY(-4px);
+    position: relative;
+    z-index: 2;
+  }
+  .building:focus-visible {
+    outline-offset: 4px;
+  }
+
+  .note {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: var(--note);
+    padding-top: 6px;
+    text-align: center;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .up {
+    color: var(--pencil);
+    opacity: 0.8;
+    margin-bottom: -2px;
+  }
+  .no {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 15px;
+    line-height: 1.1;
+    color: var(--pencil);
+  }
+  .ticked {
+    display: none;
+    color: var(--accent);
+  }
+  .lot:global(.is-visited) .ticked {
+    display: inline;
+  }
+  .name {
+    display: -webkit-box;
+    max-width: max(100%, 150px);
+    padding: 0 6px;
+    overflow: hidden;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.02;
+    text-wrap: balance;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  /* the one-line description, written in under the name while you look at the building */
+  .blurb {
+    display: -webkit-box;
+    position: relative;
+    z-index: 5;
+    width: 290px;
+    margin-top: 4px;
+    padding: 0 8px 2px;
+    overflow: hidden;
+    background: var(--paper);
+    background-image: var(--grain);
+    font-size: 15px;
+    font-style: italic;
+    line-height: 1.3;
+    color: var(--pencil);
+    text-wrap: balance;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity 180ms,
+      transform 180ms;
+  }
+  .lot:has(.building:hover) .blurb,
+  .lot:has(.building:focus-visible) .blurb,
+  .lot.is-spot .blurb {
+    opacity: 1;
+    transform: none;
+  }
+  .lot:has(.building:hover) .name,
+  .lot.is-spot .name {
+    color: var(--accent);
+  }
+
+  .spot {
+    position: absolute;
+    top: calc(var(--th) * 0.1);
+    height: calc(var(--th) * 0.95);
+    width: 360px;
+    margin-left: -180px;
+    left: 0;
+    pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+    opacity: 0;
+    transition: opacity 400ms;
+    z-index: -1;
+  }
+  .spot:global(.on) {
+    opacity: 1;
+  }
+
+  .step {
+    position: absolute;
+    top: calc(var(--th) * 0.5);
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: 0 0 0 1.3px color-mix(in srgb, var(--pencil) 70%, transparent);
+    color: var(--ink);
+    font-size: 26px;
+    transition:
+      opacity 200ms,
+      transform 200ms;
+  }
+  .step:hover {
+    transform: scale(1.06);
+  }
+  .step[disabled] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .prev {
+    left: 18px;
+  }
+  .next {
+    right: 18px;
+  }
+
+  .below {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    max-width: 1600px;
+    margin: 4px auto 0;
+    padding: 0 28px;
+  }
+  .scrub-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .scrubber {
+    position: relative;
+    height: 26px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .ticks {
+    position: absolute;
+    inset: 0;
+  }
+  .ticks::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1.3px;
+    background: var(--pencil);
+    opacity: 0.7;
+  }
+  .ticks span {
+    position: absolute;
+    top: 50%;
+    height: 9px;
+    border-left: 1.2px solid var(--pencil);
+    opacity: 0.6;
+    transform: translateY(-50%);
+  }
+  .ticks span.major {
+    height: 17px;
+    opacity: 0.9;
+  }
+  .window {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 0;
+    width: 10%;
+    border: 1.6px solid var(--accent);
+    border-radius: 4px 6px 3px 5px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    pointer-events: none;
+  }
+  .scale {
+    position: relative;
+    height: 20px;
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--pencil);
+  }
+  .scale span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+  }
+  .pick {
+    flex: none;
+    margin-top: -4px;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  @media (hover: none) {
+    .terrace {
+      --th: clamp(280px, calc(100svh - 260px), 640px);
+      --note: 100px;
+    }
+    .blurb {
+      display: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .terrace {
+      --th: clamp(240px, calc(100svh - 300px), 480px);
+      --note: 92px;
+    }
+    .name {
+      font-size: 16px;
+    }
+    .blurb {
+      display: none;
+    }
+    .step {
+      display: none;
+    }
+    .below {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 6px;
+      padding: 0 18px;
+    }
+    .pick {
+      align-self: center;
+    }
+  }
+</style>
+
+<script>
+  import { initTerrace } from '../scripts/terrace';
+  initTerrace();
+</script>

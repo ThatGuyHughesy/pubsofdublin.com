@@ -1,0 +1,13 @@
+---
+/** Review sheet, only built in dev: every plate, day and night. */
+import Layout from '../../layouts/Layout.astro';
+import PlateSheet from '../../components/dev/PlateSheet.astro';
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { page: 'facades' } }] : [];
+}
+---
+
+<Layout title="Plate contact sheet">
+  <PlateSheet />
+</Layout>

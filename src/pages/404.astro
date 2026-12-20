@@ -1,0 +1,42 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Arrow from '../components/Arrow.astro';
+---
+
+<Layout title="Not found" description="This page has closed for the night.">
+  <div class="page">
+    <p class="no hand">404</p>
+    <h1>Wrong door. This one’s shut.</h1>
+    <p class="sub">Nothing here, but fifty pubs down the street are very much open.</p>
+    <a href="/" class="go hand scribble">Back to the street <Arrow /></a>
+  </div>
+</Layout>
+
+<style>
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 80px 28px 40px;
+  }
+  .no {
+    font-size: 26px;
+    color: var(--pencil);
+  }
+  h1 {
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+    font-style: italic;
+    line-height: 1.04;
+  }
+  .sub {
+    margin-top: 12px;
+    font-size: 20px;
+    color: var(--pencil);
+  }
+  .go {
+    display: inline-block;
+    margin-top: 18px;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--accent);
+  }
+</style>

@@ -1,0 +1,306 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Plate from '../../components/Plate.astro';
+import Arrow from '../../components/Arrow.astro';
+import { pubs, bySlug, neighbours, type Pub } from '../../lib/ranking';
+import { AREAS } from '../../data/schema';
+import { plateSize, PAD } from '../../lib/plate/draw';
+
+export function getStaticPaths() {
+  return pubs.map((p) => ({ params: { slug: p.slug } }));
+}
+
+const pub = bySlug.get(Astro.params.slug!) as Pub;
+const { prev, next } = neighbours(pub);
+const maxH = Math.max(...[prev, pub, next].filter((p): p is Pub => !!p).map((p) => plateSize(p.facade).H - PAD.bottom));
+const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${pub.name}, ${pub.address}`)}`;
+---
+
+<Layout title={pub.name} description={`No. ${pub.rank} of fifty Dublin pubs: ${pub.blurb}`} image={`/og/${pub.slug}.jpg`}>
+  <section class="scene" style={`--maxh:${maxH};--padx:${PAD.x};--padb:${PAD.bottom}`} aria-label={`${pub.name} from the street`}>
+    <a href="/" class="back hand scribble" data-back><Arrow dir="left" /> <span data-back-label>Back to the street</span></a>
+    <div class="row">
+      {
+        prev && (
+          <a href={`/pubs/${prev.slug}/`} class="side" style={`--bw:${plateSize(prev.facade).w}`} aria-label={`Next door: No. ${prev.rank}, ${prev.name}`}>
+            <Plate pub={prev} scale={1.3} decorative />
+          </a>
+        )
+      }
+      <div class="here" style={`--bw:${plateSize(pub.facade).w}`}>
+        <Plate pub={pub} scale={1.3} name={`f-${pub.slug}`} priority />
+      </div>
+      {
+        next && (
+          <a href={`/pubs/${next.slug}/`} class="side" style={`--bw:${plateSize(next.facade).w}`} aria-label={`Next door: No. ${next.rank}, ${next.name}`}>
+            <Plate pub={next} scale={1.3} decorative />
+          </a>
+        )
+      }
+    </div>
+  </section>
+
+  <article class="card">
+    <p class="no hand">No. {pub.rank}</p>
+    <h1>{pub.name}</h1>
+    {
+      pub.established && (
+        <p class="est hand" title={pub.establishedNote}>
+          est. {pub.established}
+        </p>
+      )
+    }
+    <p class="blurb">{pub.blurb}</p>
+    <p class="addr">
+      {pub.address}
+      <span class="area label">{AREAS[pub.area].label}</span>
+    </p>
+    <div class="actions hand">
+      <a href={directions} target="_blank" rel="noopener" class="scribble go">Directions <Arrow /></a>
+      <button type="button" class="visit" data-visit-toggle={pub.slug} aria-pressed="false">
+        <span class="tick-box" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28">
+            <path d="M5.2 5.6c5.8-.6 11.8-.4 17.6-.2.3 5.6.4 11.4.1 17.1-5.8.4-11.6.4-17.5.2-.4-5.7-.5-11.4-.2-17.1Z" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+            <path class="t" d="M8 14.6l4.4 5C15.6 13.4 19.4 8.4 25.6 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span data-visit-label>Been here?</span>
+      </button>
+    </div>
+  </article>
+
+  <nav class="doors hand" aria-label="Next door">
+    {
+      prev ? (
+        <a href={`/pubs/${prev.slug}/`} class="door">
+          <Arrow dir="left" />
+          <span>
+            <small>No. {prev.rank}</small> {prev.name}
+          </span>
+        </a>
+      ) : (
+        <span />
+      )
+    }
+    {
+      next ? (
+        <a href={`/pubs/${next.slug}/`} class="door right">
+          <span>
+            <small>No. {next.rank}</small> {next.name}
+          </span>
+          <Arrow />
+        </a>
+      ) : (
+        <a href="/" class="door right">
+          <span>back to the start of the street</span>
+          <Arrow />
+        </a>
+      )
+    }
+  </nav>
+</Layout>
+
+<style>
+  .scene {
+    --sh: clamp(260px, 52svh, 560px);
+    --u: calc(var(--sh) / var(--maxh));
+    position: relative;
+    overflow: hidden;
+    padding-top: 12px;
+  }
+  .scene::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 6px;
+    background: var(--pencil);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='6'%3E%3Cpath d='M0 2.6C90 3.4 170 2.2 260 3S430 3.6 520 2.6' fill='none' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") left top / 520px 6px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='6'%3E%3Cpath d='M0 2.6C90 3.4 170 2.2 260 3S430 3.6 520 2.6' fill='none' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") left top / 520px 6px repeat-x;
+  }
+  .row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: var(--sh);
+    padding-bottom: 3px;
+  }
+  .row > * {
+    flex: none;
+    width: calc(var(--bw) * var(--u));
+  }
+  .row :global(.plate) {
+    width: calc(var(--pw) * var(--u));
+    margin: 0 calc(var(--padx) * var(--u) * -1) calc(var(--padb) * var(--u) * -1);
+  }
+  /* returns to wherever you came in from: the street, the list or the map */
+  .back {
+    position: absolute;
+    top: 14px;
+    left: 28px;
+    z-index: 3;
+    font-size: 19px;
+    color: var(--ink);
+  }
+  .side {
+    opacity: 0.32;
+    filter: saturate(0.4);
+    transition:
+      opacity 250ms,
+      filter 250ms;
+  }
+  .side:hover,
+  .side:focus-visible {
+    opacity: 0.75;
+    filter: none;
+  }
+  .here {
+    position: relative;
+    z-index: 1;
+  }
+
+  .card {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 26px 28px 0;
+    text-align: center;
+  }
+  .no {
+    font-size: 24px;
+    line-height: 1;
+    color: var(--pencil);
+  }
+  h1 {
+    margin-top: 4px;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .est {
+    margin-top: 6px;
+    font-size: 19px;
+    color: var(--accent);
+    transform: rotate(-2deg);
+  }
+  .blurb {
+    margin-top: 14px;
+    font-size: 20px;
+    font-style: italic;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .addr {
+    margin-top: 12px;
+    font-size: 18px;
+    color: var(--pencil);
+  }
+  .area {
+    display: block;
+    margin-top: 1px;
+    font-size: 16px;
+  }
+  .actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+    margin-top: 16px;
+    font-size: 20px;
+  }
+  .go {
+    color: var(--accent);
+  }
+  .visit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink);
+  }
+  .visit[aria-pressed='true'] .tick-box {
+    color: var(--accent);
+  }
+  .visit[aria-pressed='true'] :global(.tick-box svg .t) {
+    stroke-dashoffset: 0;
+  }
+
+  .doors {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: 1000px;
+    margin: 48px auto 0;
+    padding: 0 28px;
+    font-size: 19px;
+  }
+  .door {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    max-width: 48%;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .door small {
+    font-size: 15px;
+    color: var(--pencil);
+  }
+  .door:hover {
+    color: var(--accent);
+  }
+  .door.right {
+    text-align: right;
+  }
+  @media (max-width: 640px) {
+    /* room above the rooftops for the back link, so it doesn't sit on a chimney */
+    .scene {
+      padding-top: 40px;
+    }
+    .back {
+      top: 6px;
+      left: 18px;
+      font-size: 17px;
+    }
+    .scene {
+      --sh: clamp(220px, 40svh, 360px);
+    }
+    .doors {
+      font-size: 17px;
+      padding: 0 18px;
+    }
+  }
+</style>
+
+<script>
+  /*
+   * The back link goes to the page you came in from. Walking next door from pub to pub keeps the
+   * original page; arriving from outside the site falls back to the street.
+   */
+  const KEY = 'pod:back';
+  const LABELS: Record<string, string> = { '/': 'Back to the street', '/list/': 'Back to the list', '/map/': 'Back to the map' };
+  const link = document.querySelector<HTMLAnchorElement>('[data-back]');
+  const label = document.querySelector<HTMLElement>('[data-back-label]');
+  let from: URL | null = null;
+  try {
+    from = document.referrer ? new URL(document.referrer) : null;
+  } catch {}
+  let origin: string | null = null;
+  try {
+    if (from && from.origin === location.origin) {
+      if (from.pathname.startsWith('/pubs/')) origin = sessionStorage.getItem(KEY);
+      else sessionStorage.setItem(KEY, (origin = from.pathname + from.search));
+    } else sessionStorage.removeItem(KEY);
+  } catch {}
+  if (link && label && origin) {
+    link.href = origin;
+    label.textContent = LABELS[new URL(origin, location.href).pathname] ?? 'Back';
+  }
+  // straight back from where we came: use history, so the list keeps its scroll and the map its view
+  link?.addEventListener('click', (e) => {
+    if (origin && from && from.pathname + from.search === origin && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>

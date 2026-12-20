@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+@source '../pages';
+@source '../components';
+
+/* ---------------------------------------------------------------- paper and ink
+   Day is warm paper; "Last orders" (html.night) is an indigo wash. */
+:root {
+  color-scheme: light;
+  --paper: #f3ede1;
+  --paper-2: #e9e1d1;
+  --ink: #211c18;
+  --pencil: #6f675d;
+  --faint: #a2998b;
+  --accent: #7a2a22;
+  --wash: #dde2e1;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 .12 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+html.night {
+  color-scheme: dark;
+  --paper: #1a1d30;
+  --paper-2: #232741;
+  --ink: #ece4d2;
+  --pencil: #a09bb6;
+  --faint: #6c6887;
+  --accent: #e3a55c;
+  --wash: #262b4a;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-pencil: var(--pencil);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  /* headings and names */
+  --font-display: 'Instrument Serif', Georgia, serif;
+  /* everything you read */
+  --font-text: 'Newsreader Variable', Georgia, serif;
+  --font-hand: 'Architects Daughter', 'Bradley Hand', cursive;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 18px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition:
+    background-color 500ms ease,
+    color 500ms ease;
+}
+
+body {
+  min-height: 100dvh;
+  background-image: var(--grain);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+}
+
+h1,
+h2,
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* small labels, in the handwriting */
+.label {
+  font-family: var(--font-hand);
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* A hand-drawn underline in the accent colour, for links that are "on" or hovered. */
+.scribble {
+  position: relative;
+}
+.scribble::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: -2px;
+  height: 7px;
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='7' preserveAspectRatio='none'%3E%3Cpath d='M1 4.2C9 2.4 15 5.6 24 3.8S39 2.6 47 4.4' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") left center / 100% 7px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='7' preserveAspectRatio='none'%3E%3Cpath d='M1 4.2C9 2.4 15 5.6 24 3.8S39 2.6 47 4.4' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") left center / 100% 7px no-repeat;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms ease;
+  pointer-events: none;
+}
+.scribble:hover::after,
+.scribble[aria-current='page']::after,
+.scribble[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+
+/* A pencil rule: one slightly wandering line. */
+.rule {
+  display: block;
+  height: 6px;
+  border: 0;
+  background: var(--pencil);
+  opacity: 0.5;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C80 2.6 160 3.9 240 3.1S420 2.4 600 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 6px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C80 2.6 160 3.9 240 3.1S420 2.4 600 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 6px no-repeat;
+}
+
+/* ---------------------------------------------------------------- plates
+   Each plate holds a day and a night image; only one is shown, and so only one is fetched. */
+.plate {
+  display: block;
+  position: relative;
+}
+.plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.plate .plate-night,
+html.night .plate .plate-day {
+  display: none;
+}
+html.night .plate .plate-night {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- the visited tick */
+.tick-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--pencil);
+  transition: color 150ms;
+}
+.tick-box svg .t {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  transition: stroke-dashoffset 260ms ease;
+}
+.tick-box[aria-pressed='true'] {
+  color: var(--accent);
+}
+.tick-box[aria-pressed='true'] svg .t {
+  stroke-dashoffset: 0;
+}
+.tick-box:hover {
+  color: var(--ink);
+}
+
+/* Cross-document view transitions: plates carry over into the pub page */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
