@@ -50,9 +50,6 @@ html {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition:
-    background-color 500ms ease,
-    color 500ms ease;
 }
 
 body {
@@ -180,6 +177,16 @@ html.night .plate .plate-night {
 ::view-transition-group(*) {
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+/* Day ↔ night (switchNight in store.ts): the whole page crossfades as one snapshot, which the
+   compositor animates. The plates' names are dropped so they aren't captured one by one. */
+html.theming .plate {
+  view-transition-name: none !important;
+}
+html.theming::view-transition-group(root) {
+  animation-duration: 450ms;
+  animation-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
